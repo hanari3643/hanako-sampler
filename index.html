@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>花子さんセット</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #070000;
+      --surface-active: #140000;
+      --border: #4a0000;
+      --border-strong: #8b0000;
+      --text-dim: #5c0000;
+      --text: #7a0000;
+      --text-bright: #9e0000;
+      --stop-bg: #160000;
+      --stop-border: #8b0000;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding-top: calc(6px + var(--safe-top));
+      padding-bottom: calc(92px + var(--safe-bottom));
+      padding-left: 12px;
+      padding-right: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* 上部注意書き・ステータス */
+    header {
+      flex-shrink: 0;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .ios-notice {
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--text-dim);
+      letter-spacing: 0.03em;
+      margin: 0 0 4px 0;
+    }
+
+    .status-bar {
+      min-height: 18px;
+      font-size: 11px;
+      color: var(--text);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-bar.warn {
+      color: var(--text-bright);
+    }
+
+    /* マスター音量 */
+    .volume-panel {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+
+    .volume-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .volume-value {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--text-bright);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      margin: 0;
+      touch-action: pan-x;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      background: #290000;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1a0000;
+      border: 2px solid var(--border-strong);
+      margin-top: -12px;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      background: #290000;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1a0000;
+      border: 2px solid var(--border-strong);
+    }
+
+    /* サウンドパッド 2列グリッド */
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      flex: 1;
+      margin-bottom: 10px;
+    }
+
+    .pad-wrapper {
+      position: relative;
+      min-height: 104px;
+      display: flex;
+    }
+
+    .pad-btn {
+      width: 100%;
+      min-height: 104px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px 12px 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.08s ease, border-color 0.08s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pad-btn:active {
+      background: var(--surface-active);
+      border-color: var(--border-strong);
+    }
+
+    .pad-btn.active {
+      background: var(--surface-active);
+      border-color: var(--border-strong);
+      box-shadow: inset 0 0 12px rgba(139, 0, 0, 0.25);
+    }
+
+    .pad-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-bright);
+      line-height: 1.25;
+      padding-right: 34px;
+    }
+
+    .pad-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+
+    .pad-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-dim);
+      max-width: 100%;
+    }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .badge.loop-on {
+      border-color: var(--border-strong);
+      color: var(--text-bright);
+      background: #1f0000;
+    }
+
+    .badge.custom {
+      border-color: var(--border-strong);
+      color: var(--text-bright);
+      display: none;
+    }
+
+    .pad-wrapper.has-custom .badge.custom {
+      display: inline-block;
+    }
+
+    .custom-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    /* 各パッド右上の音源差し替え・クリアボタン */
+    .pad-tools {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      gap: 4px;
+      z-index: 2;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #050000;
+      color: var(--text);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-btn:active {
+      border-color: var(--border-strong);
+      color: var(--text-bright);
+      background: #180000;
+    }
+
+    .reset-btn {
+      display: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pad-wrapper.has-custom .reset-btn {
+      display: flex;
+    }
+
+    /* 自動シーケンスボタン */
+    .seq-btn {
+      flex-shrink: 0;
+      width: 100%;
+      min-height: 62px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--text-bright);
+      padding: 10px 14px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .seq-btn:active,
+    .seq-btn.running {
+      background: var(--surface-active);
+    }
+
+    .seq-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      z-index: 1;
+    }
+
+    .seq-detail {
+      font-size: 11px;
+      color: var(--text-dim);
+      z-index: 1;
+    }
+
+    .seq-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--border-strong);
+      transition: width 0.1s linear;
+    }
+
+    /* 下部固定：完全無音ボタン */
+    .stop-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + var(--safe-bottom));
+      display: flex;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .stop-all-btn {
+      width: 100%;
+      max-width: 496px;
+      height: 62px;
+      border-radius: 12px;
+      border: 2px solid var(--stop-border);
+      background: var(--stop-bg);
+      color: var(--text-bright);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+
+    .stop-all-btn:active {
+      background: #2b0000;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="ios-notice">※iPhoneはマナーモード（消音スイッチ）解除必須</p>
+    <div id="statusBar" class="status-bar">待機中（画面タップで音声エンジン起動）</div>
+  </header>
+
+  <section class="volume-panel" aria-label="マスター音量">
+    <div class="volume-header">
+      <span>マスター音量</span>
+      <span id="volumeLabel" class="volume-value">15%</span>
+    </div>
+    <input id="volumeSlider" type="range" min="0" max="100" value="15" step="1" aria-label="マスター音量スライダー">
+  </section>
+
+  <main class="pad-grid" aria-label="サウンドパッド">
+    <!-- 1. 3回ノック -->
+    <div class="pad-wrapper" data-pad="knock">
+      <button type="button" class="pad-btn" data-pad="knock">
+        <span class="pad-title">3回ノック</span>
+        <span class="pad-sub">コン…コン…コン…</span>
+        <span class="pad-meta">
+          <span class="badge">単発</span>
+          <span class="badge custom">CUSTOM</span>
+          <span class="custom-name"></span>
+        </span>
+      </button>
+      <div class="pad-tools">
+        <button type="button" class="icon-btn reset-btn" data-reset="knock" title="デフォルトに戻す" aria-label="3回ノックをデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="knock" title="音源を差し替え" aria-label="3回ノックの音源差し替え">📁</button>
+      </div>
+    </div>
+
+    <!-- 2. 引っ掻き音 -->
+    <div class="pad-wrapper" data-pad="scratch">
+      <button type="button" class="pad-btn" data-pad="scratch">
+        <span class="pad-title">引っ掻き音</span>
+        <span class="pad-sub">ドアを爪でカリカリ…</span>
+        <span class="pad-meta">
+          <span class="badge">単発</span>
+          <span class="badge custom">CUSTOM</span>
+          <span class="custom-name"></span>
+        </span>
+      </button>
+      <div class="pad-tools">
+        <button type="button" class="icon-btn reset-btn" data-reset="scratch" title="デフォルトに戻す" aria-label="引っ掻き音をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="scratch" title="音源を差し替え" aria-label="引っ掻き音の音源差し替え">📁</button>
+      </div>
+    </div>
+
+    <!-- 3. 囁き声 -->
+    <div class="pad-wrapper" data-pad="whisper">
+      <button type="button" class="pad-btn" data-pad="whisper">
+        <span class="pad-title">囁き声</span>
+        <span class="pad-sub">あそぼ… / ねえ…</span>
+        <span class="pad-meta">
+          <span class="badge">ランダム</span>
+          <span class="badge custom">CUSTOM</span>
+          <span class="custom-name"></span>
+        </span>
+      </button>
+      <div class="pad-tools">
+        <button type="button" class="icon-btn reset-btn" data-reset="whisper" title="デフォルトに戻す" aria-label="囁き声をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="whisper" title="音源を差し替え" aria-label="囁き声の音源差し替え">📁</button>
+      </div>
+    </div>
+
+    <!-- 4. 裸足の足音 -->
+    <div class="pad-wrapper" data-pad="footsteps">
+      <button type="button" class="pad-btn" data-pad="footsteps">
+        <span class="pad-title">裸足の足音</span>
+        <span class="pad-sub">ペタ…ペタ…</span>
+        <span class="pad-meta">
+          <span class="badge loop-badge">LOOP</span>
+          <span class="badge custom">CUSTOM</span>
+          <span class="custom-name"></span>
+        </span>
+      </button>
+      <div class="pad-tools">
+        <button type="button" class="icon-btn reset-btn" data-reset="footsteps" title="デフォルトに戻す" aria-label="裸足の足音をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="footsteps" title="音源を差し替え" aria-label="裸足の足音の音源差し替え">📁</button>
+      </div>
+    </div>
+
+    <!-- 5. 水滴音 -->
+    <div class="pad-wrapper" data-pad="waterdrop">
+      <button type="button" class="pad-btn" data-pad="waterdrop">
+        <span class="pad-title">水滴音</span>
+        <span class="pad-sub">ポチャン…（不規則）</span>
+        <span class="pad-meta">
+          <span class="badge loop-badge">LOOP</span>
+          <span class="badge custom">CUSTOM</span>
+          <span class="custom-name"></span>
+        </span>
+      </button>
+      <div class="pad-tools">
+        <button type="button" class="icon-btn reset-btn" data-reset="waterdrop" title="デフォルトに戻す" aria-label="水滴音をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="waterdrop" title="音源を差し替え" aria-label="水滴音の音源差し替え">📁</button>
+      </div>
+    </div>
+
+    <!-- 6. 不穏な低音 -->
+    <div class="pad-wrapper" data-pad="drone">
+      <button type="button" class="pad-btn" data-pad="drone">
+        <span class="pad-title">不穏な低音</span>
+        <span class="pad-sub">密室の重低音ドローン</span>
+        <span class="pad-meta">
+          <span class="badge loop-badge">LOOP</span>
+          <span class="badge custom">CUSTOM</span>
+          <span class="custom-name"></span>
+        </span>
+      </button>
+      <div class="pad-tools">
+        <button type="button" class="icon-btn reset-btn" data-reset="drone" title="デフォルトに戻す" aria-label="不穏な低音をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="drone" title="音源を差し替え" aria-label="不穏な低音の音源差し替え">📁</button>
+      </div>
+    </div>
+  </main>
+
+  <button type="button" id="seqBtn" class="seq-btn">
+    <span class="seq-title">花子さんフルコース（12秒自動）</span>
+    <span id="seqDetail" class="seq-detail">0s低音 → 2sノック → 6s囁き → 9s足音 → 12s完全無音</span>
+    <span id="seqProgress" class="seq-progress"></span>
+  </button>
+
+  <div class="stop-dock">
+    <button type="button" id="stopAllBtn" class="stop-all-btn">MUTE / STOP ALL</button>
+  </div>
+
+  <input type="file" id="fileInput" class="hidden-input" accept="audio/*,.mp3,.wav,.ogg,.m4a">
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 状態管理
+      // ============================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let ctx = null;
+      let masterGain = null;
+      let reverbNode = null;
+      let reverbGain = null;
+      let dryGain = null;
+      let noiseBuffer = null;
+      let isUnlocked = false;
+      let masterVolume = 0.15;
+
+      // 再生中リソース管理（STOP ALL で一括破棄）
+      const activeNodes = new Set();
+      const activeTimers = new Set();
+      const activeHtmlAudios = new Set();
+
+      // トグル式ループの状態
+      const loops = {
+        footsteps: { active: false, stopFn: null },
+        waterdrop: { active: false, stopFn: null },
+        drone: { active: false, stopFn: null }
+      };
+
+      // カスタム音源スロット: { buffer: AudioBuffer|null, objectUrl: string|null, name: string }
+      const customSounds = {
+        knock: null,
+        scratch: null,
+        whisper: null,
+        footsteps: null,
+        waterdrop: null,
+        drone: null
+      };
+
+      // シーケンス状態
+      let seqRunning = false;
+      let seqTimers = [];
+      let seqRafId = null;
+
+      // 囁き声セリフ
+      const WHISPER_LINES = [
+        'あそぼ…',
+        'ねえ…',
+        'みつけた…',
+        'はいっていい…？',
+        'クスクス…',
+        'あけて…',
+        'そこにいるの…？'
+      ];
+      let lastWhisperIdx = -1;
+      let cachedJaVoice = null;
+
+      // DOM要素
+      const statusBar = document.getElementById('statusBar');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const volumeLabel = document.getElementById('volumeLabel');
+      const seqBtn = document.getElementById('seqBtn');
+      const seqDetail = document.getElementById('seqDetail');
+      const seqProgress = document.getElementById('seqProgress');
+      const stopAllBtn = document.getElementById('stopAllBtn');
+      const fileInput = document.getElementById('fileInput');
+      let pendingUploadPad = null;
+
+      // ============================================================
+      // ステータス表示・ユーティリティ
+      // ============================================================
+      function setStatus(msg, isWarn = false) {
+        statusBar.textContent = msg;
+        statusBar.classList.toggle('warn', isWarn);
+      }
+
+      function safeTimer(fn, delayMs) {
+        const id = setTimeout(() => {
+          activeTimers.delete(id);
+          fn();
+        }, delayMs);
+        activeTimers.add(id);
+        return id;
+      }
+
+      function trackNode(node) {
+        activeNodes.add(node);
+        return node;
+      }
+
+      function stopAndDisconnect(node) {
+        try {
+          if (typeof node.stop === 'function') {
+            node.stop();
+          }
+        } catch (_) {}
+        try {
+          node.disconnect();
+        } catch (_) {}
+        activeNodes.delete(node);
+      }
+
+      // ============================================================
+      // Web Audio API 初期化・iOS Safari アンロック
+      // ============================================================
+      function ensureAudioContext() {
+        if (!AudioCtx) {
+          setStatus('エラー: このブラウザはWeb Audio APIに非対応です', true);
+          return false;
+        }
+        if (!ctx) {
+          ctx = new AudioCtx();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = masterVolume;
+          masterGain.connect(ctx.destination);
+
+          dryGain = ctx.createGain();
+          dryGain.gain.value = 1.0;
+          dryGain.connect(masterGain);
+
+          // トイレの個室・廊下を想定したタイル反響リバーブ（約1.1秒）
+          reverbNode = ctx.createConvolver();
+          reverbNode.buffer = createBathroomImpulse(ctx, 1.15, 2.8);
+          reverbGain = ctx.createGain();
+          reverbGain.gain.value = 0.42;
+          reverbNode.connect(reverbGain);
+          reverbGain.connect(masterGain);
+
+          // 共通ノイズバッファ（2秒）
+          noiseBuffer = createWhiteNoiseBuffer(ctx, 2.0);
+        }
+
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+
+        if (!isUnlocked) {
+          try {
+            // iOS Safari 音声ロック解除用の無音1サンプル再生
+            const silent = ctx.createBuffer(1, 1, 22050);
+            const src = ctx.createBufferSource();
+            src.buffer = silent;
+            src.connect(ctx.destination);
+            src.start(0);
+            isUnlocked = true;
+            setStatus('準備完了');
+          } catch (_) {}
+        }
+        return true;
+      }
+
+      function createBathroomImpulse(audioCtx, durationSec, decay) {
+        const rate = audioCtx.sampleRate;
+        const length = Math.floor(rate * durationSec);
+        const impulse = audioCtx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const t = i / length;
+            // 初期反射をわずかに強調しつつ減衰
+            const env = Math.pow(1 - t, decay);
+            data[i] = (Math.random() * 2 - 1) * env * 0.6;
+          }
+        }
+        return impulse;
+      }
+
+      function createWhiteNoiseBuffer(audioCtx, durationSec) {
+        const length = Math.floor(audioCtx.sampleRate * durationSec);
+        const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      // 初回操作での確実なアンロック
+      ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
+        window.addEventListener(evt, () => {
+          ensureAudioContext();
+        }, { once: true, passive: true });
+      });
+
+      // ============================================================
+      // マスター音量制御
+      // ============================================================
+      function updateMasterVolume(valPercent) {
+        const clamped = Math.max(0, Math.min(100, Number(valPercent) || 0));
+        masterVolume = clamped / 100;
+        volumeLabel.textContent = `${clamped}%`;
+
+        if (ctx && masterGain) {
+          const now = ctx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setTargetAtTime(masterVolume, now, 0.015);
+        }
+
+        activeHtmlAudios.forEach((audio) => {
+          try {
+            audio.volume = masterVolume;
+          } catch (_) {}
+        });
+
+        if (clamped === 0) {
+          setStatus('音量 0%（無音状態）', true);
+        }
+      }
+
+      volumeSlider.addEventListener('input', (e) => {
+        ensureAudioContext();
+        updateMasterVolume(e.target.value);
+      });
+
+      // ============================================================
+      // カスタム音源の再生（AudioBuffer優先、HTMLAudioフォールバック）
+      // ============================================================
+      function playCustomSound(padId, { loop = false, gainScale = 1.0, maxDurationSec = null } = {}) {
+        const slot = customSounds[padId];
+        if (!slot) return null;
+
+        if (slot.buffer && ctx) {
+          const src = trackNode(ctx.createBufferSource());
+          src.buffer = slot.buffer;
+          src.loop = loop;
+
+          const g = trackNode(ctx.createGain());
+          g.gain.value = gainScale;
+
+          src.connect(g);
+          g.connect(dryGain);
+
+          src.onended = () => {
+            activeNodes.delete(src);
+            activeNodes.delete(g);
+          };
+
+          const now = ctx.currentTime;
+          src.start(now);
+          if (maxDurationSec !== null) {
+            src.stop(now + maxDurationSec);
+          }
+
+          return () => {
+            stopAndDisconnect(src);
+            stopAndDisconnect(g);
+          };
+        }
+
+        if (slot.objectUrl) {
+          const audio = new Audio(slot.objectUrl);
+          audio.loop = loop;
+          try {
+            audio.volume = Math.max(0, Math.min(1, masterVolume * gainScale));
+          } catch (_) {}
+          activeHtmlAudios.add(audio);
+
+          const cleanup = () => {
+            try {
+              audio.pause();
+              audio.currentTime = 0;
+            } catch (_) {}
+            activeHtmlAudios.delete(audio);
+          };
+
+          audio.onended = () => {
+            if (!loop) activeHtmlAudios.delete(audio);
+          };
+
+          audio.play().catch((err) => {
+            setStatus(`カスタム音源の再生に失敗: ${err.message || '不明なエラー'}`, true);
+            cleanup();
+          });
+
+          if (maxDurationSec !== null) {
+            safeTimer(cleanup, maxDurationSec * 1000);
+          }
+          return cleanup;
+        }
+
+        return null;
+      }
+
+      // ============================================================
+      // 1. 3回ノック（木製/パーティションドア越し）
+      // ============================================================
+      function triggerSingleKnock(startTime, intensity = 1.0) {
+        if (!ctx) return;
+
+        // ドア板の胴鳴り（115Hz -> 58Hz ピッチドロップ）
+        const osc = trackNode(ctx.createOscillator());
+        const oscGain = trackNode(ctx.createGain());
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(118 + Math.random() * 14, startTime);
+        osc.frequency.exponentialRampToValueAtTime(56, startTime + 0.085);
+
+        oscGain.gain.setValueAtTime(0.0001, startTime);
+        oscGain.gain.linearRampToValueAtTime(0.95 * intensity, startTime + 0.004);
+        oscGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.16);
+
+        const bodyFilter = trackNode(ctx.createBiquadFilter());
+        bodyFilter.type = 'lowpass';
+        bodyFilter.frequency.setValueAtTime(340, startTime);
+
+        osc.connect(bodyFilter);
+        bodyFilter.connect(oscGain);
+        oscGain.connect(dryGain);
+        oscGain.connect(reverbNode);
+
+        // 関節がドアに当たる硬いアタックノイズ
+        const noise = trackNode(ctx.createBufferSource());
+        noise.buffer = noiseBuffer;
+        const bp = trackNode(ctx.createBiquadFilter());
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(520 + Math.random() * 120, startTime);
+        bp.Q.setValueAtTime(2.4, startTime);
+
+        const nGain = trackNode(ctx.createGain());
+        nGain.gain.setValueAtTime(0.0001, startTime);
+        nGain.gain.linearRampToValueAtTime(0.65 * intensity, startTime + 0.002);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.045);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(dryGain);
+        nGain.connect(reverbNode);
+
+        osc.start(startTime);
+        osc.stop(startTime + 0.19);
+        noise.start(startTime);
+        noise.stop(startTime + 0.06);
+
+        osc.onended = () => {
+          activeNodes.delete(osc);
+          activeNodes.delete(oscGain);
+          activeNodes.delete(bodyFilter);
+        };
+        noise.onended = () => {
+          activeNodes.delete(noise);
+          activeNodes.delete(bp);
+          activeNodes.delete(nGain);
+        };
+      }
+
+      function playKnock() {
+        if (!ensureAudioContext()) return;
+        flashPad('knock', 2300);
+
+        if (customSounds.knock) {
+          playCustomSound('knock');
+          setStatus('再生: 3回ノック（カスタム）');
+          return;
+        }
+
+        const now = ctx.currentTime + 0.02;
+        // ゆっくり不気味に3回
+        triggerSingleKnock(now, 0.92);
+        triggerSingleKnock(now + 0.95, 1.0);
+        triggerSingleKnock(now + 1.98, 0.88);
+        setStatus('再生: 3回ノック');
+      }
+
+      // ============================================================
+      // 2. 引っ掻き音（爪でドアをカリカリ…）
+      // ============================================================
+      function playScratch() {
+        if (!ensureAudioContext()) return;
+        flashPad('scratch', 1800);
+
+        if (customSounds.scratch) {
+          playCustomSound('scratch');
+          setStatus('再生: 引っ掻き音（カスタム）');
+          return;
+        }
+
+        const now = ctx.currentTime + 0.02;
+        const strokes = [
+          { offset: 0.0, dur: 0.24, freq: 3100, gain: 0.42 },
+          { offset: 0.34, dur: 0.18, freq: 3900, gain: 0.36 },
+          { offset: 0.62, dur: 0.32, freq: 2700, gain: 0.48 },
+          { offset: 1.08, dur: 0.45, freq: 3500, gain: 0.38 }
+        ];
+
+        strokes.forEach((s) => {
+          const t0 = now + s.offset;
+          const src = trackNode(ctx.createBufferSource());
+          src.buffer = noiseBuffer;
+          src.loop = true;
+
+          // 高周波の爪擦れ帯域 + 木板のわずかな共振
+          const hp = trackNode(ctx.createBiquadFilter());
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(1600, t0);
+
+          const bp = trackNode(ctx.createBiquadFilter());
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(s.freq, t0);
+          bp.frequency.linearRampToValueAtTime(s.freq * 0.72, t0 + s.dur);
+          bp.Q.setValueAtTime(5.5, t0);
+
+          const g = trackNode(ctx.createGain());
+          g.gain.setValueAtTime(0.0001, t0);
+
+          // カリカリとした細かい凹凸エンベロープ
+          const steps = 6;
+          for (let i = 1; i <= steps; i++) {
+            const pt = t0 + (s.dur * i) / steps;
+            const amp = i % 2 === 1 ? s.gain : s.gain * 0.28;
+            g.gain.linearRampToValueAtTime(amp, pt);
+          }
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + s.dur + 0.03);
+
+          src.connect(hp);
+          hp.connect(bp);
+          bp.connect(g);
+          g.connect(dryGain);
+          g.connect(reverbNode);
+
+          src.start(t0, Math.random() * 0.5);
+          src.stop(t0 + s.dur + 0.05);
+
+          src.onended = () => {
+            activeNodes.delete(src);
+            activeNodes.delete(hp);
+            activeNodes.delete(bp);
+            activeNodes.delete(g);
+          };
+        });
+
+        setStatus('再生: 引っ掻き音');
+      }
+
+      // ============================================================
+      // 3. 囁き声（Web Speech API + 合成ウィスパーフォールバック）
+      // ============================================================
+      function loadJapaneseVoice() {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+        // 日本語音声を優先選択
+        const jaVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
+        if (!jaVoices.length) return null;
+        cachedJaVoice = jaVoices.find((v) => /kyoko|o-ren|haruka|nanami|female/i.test(v.name)) || jaVoices[0];
+        return cachedJaVoice;
+      }
+
+      if ('speechSynthesis' in window) {
+        loadJapaneseVoice();
+        window.speechSynthesis.onvoiceschanged = loadJapaneseVoice;
+      }
+
+      function playSynthWhisperFallback() {
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.02;
+        // 「しー…あそぼ…」風の息混じりフォルマントノイズ
+        const syllables = [
+          { t: 0.0, d: 0.35, f: 1450 },
+          { t: 0.42, d: 0.45, f: 1100 },
+          { t: 0.95, d: 0.55, f: 1650 }
+        ];
+        syllables.forEach((sy) => {
+          const t0 = now + sy.t;
+          const src = trackNode(ctx.createBufferSource());
+          src.buffer = noiseBuffer;
+          const bp = trackNode(ctx.createBiquadFilter());
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(sy.f, t0);
+          bp.Q.setValueAtTime(4.5, t0);
+
+          const g = trackNode(ctx.createGain());
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.32, t0 + sy.d * 0.3);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + sy.d);
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(dryGain);
+          g.connect(reverbNode);
+
+          src.start(t0);
+          src.stop(t0 + sy.d + 0.05);
+          src.onended = () => {
+            activeNodes.delete(src);
+            activeNodes.delete(bp);
+            activeNodes.delete(g);
+          };
+        });
+      }
+
+      function playWhisper() {
+        if (!ensureAudioContext()) return;
+        flashPad('whisper', 2200);
+
+        if (customSounds.whisper) {
+          playCustomSound('whisper');
+          setStatus('再生: 囁き声（カスタム）');
+          return;
+        }
+
+        if (!('speechSynthesis' in window)) {
+          playSynthWhisperFallback();
+          setStatus('音声合成非対応のため合成囁き音を再生', true);
+          return;
+        }
+
+        let idx = Math.floor(Math.random() * WHISPER_LINES.length);
+        if (idx === lastWhisperIdx) {
+          idx = (idx + 1) % WHISPER_LINES.length;
+        }
+        lastWhisperIdx = idx;
+        const text = WHISPER_LINES[idx];
+
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'ja-JP';
+          const voice = cachedJaVoice || loadJapaneseVoice();
+          if (voice) utter.voice = voice;
+
+          // 子供の不気味な囁き声に近づける
+          utter.rate = 0.62 + Math.random() * 0.12;
+          utter.pitch = 1.38 + Math.random() * 0.18;
+          utter.volume = Math.max(0, Math.min(1, masterVolume * 0.9));
+
+          utter.onerror = () => {
+            playSynthWhisperFallback();
+            setStatus('音声合成エラー: 代替の囁き音を再生しました', true);
+          };
+
+          window.speechSynthesis.speak(utter);
+          setStatus(`囁き声: 「${text}」`);
+        } catch (_) {
+          playSynthWhisperFallback();
+          setStatus('音声合成エラー: 代替の囁き音を再生しました', true);
+        }
+      }
+
+      // ============================================================
+      // 4. 裸足の足音（ペタ…ペタ…）
+      // ============================================================
+      function triggerSingleFootstep(startTime, weight = 1.0) {
+        if (!ctx) return;
+
+        // 1) かかとの鈍い着地音（低域）
+        const thudOsc = trackNode(ctx.createOscillator());
+        const thudGain = trackNode(ctx.createGain());
+        thudOsc.type = 'sine';
+        thudOsc.frequency.setValueAtTime(92 + Math.random() * 12, startTime);
+        thudOsc.frequency.exponentialRampToValueAtTime(42, startTime + 0.09);
+
+        thudGain.gain.setValueAtTime(0.0001, startTime);
+        thudGain.gain.linearRampToValueAtTime(0.55 * weight, startTime + 0.01);
+        thudGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.12);
+
+        thudOsc.connect(thudGain);
+        thudGain.connect(dryGain);
+        thudGain.connect(reverbNode);
+
+        // 2) 湿った足裏がタイルに張り付いて離れる「ペタッ」
+        const slap = trackNode(ctx.createBufferSource());
+        slap.buffer = noiseBuffer;
+        const bp = trackNode(ctx.createBiquadFilter());
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(950 + Math.random() * 350, startTime + 0.015);
+        bp.frequency.exponentialRampToValueAtTime(480, startTime + 0.09);
+        bp.Q.setValueAtTime(2.0, startTime + 0.015);
+
+        const slapGain = trackNode(ctx.createGain());
+        slapGain.gain.setValueAtTime(0.0001, startTime + 0.015);
+        slapGain.gain.linearRampToValueAtTime(0.45 * weight, startTime + 0.025);
+        slapGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.095);
+
+        slap.connect(bp);
+        bp.connect(slapGain);
+        slapGain.connect(dryGain);
+        slapGain.connect(reverbNode);
+
+        thudOsc.start(startTime);
+        thudOsc.stop(startTime + 0.14);
+        slap.start(startTime + 0.015, Math.random() * 0.5);
+        slap.stop(startTime + 0.11);
+
+        thudOsc.onended = () => {
+          activeNodes.delete(thudOsc);
+          activeNodes.delete(thudGain);
+        };
+        slap.onended = () => {
+          activeNodes.delete(slap);
+          activeNodes.delete(bp);
+          activeNodes.delete(slapGain);
+        };
+      }
+
+      function playThreeFootsteps() {
+        if (!ensureAudioContext()) return;
+        flashPad('footsteps', 2800);
+
+        if (customSounds.footsteps) {
+          playCustomSound('footsteps', { maxDurationSec: 2.95 });
+          return;
+        }
+        const now = ctx.currentTime + 0.02;
+        triggerSingleFootstep(now, 0.85);
+        triggerSingleFootstep(now + 0.92, 0.95);
+        triggerSingleFootstep(now + 1.88, 1.0);
+      }
+
+      function toggleFootsteps() {
+        if (!ensureAudioContext()) return;
+        if (loops.footsteps.active) {
+          stopLoop('footsteps');
+          setStatus('停止: 裸足の足音');
+          return;
+        }
+
+        loops.footsteps.active = true;
+        setLoopUi('footsteps', true);
+
+        if (customSounds.footsteps) {
+          const stopCustom = playCustomSound('footsteps', { loop: true });
+          loops.footsteps.stopFn = () => {
+            if (stopCustom) stopCustom();
+          };
+          setStatus('ループ再生: 裸足の足音（カスタム）');
+          return;
+        }
+
+        let cancelled = false;
+        let timerId = null;
+        let stepCount = 0;
+
+        const scheduleNext = () => {
+          if (cancelled || !loops.footsteps.active) return;
+          const weight = 0.78 + (stepCount % 2) * 0.16 + Math.random() * 0.08;
+          triggerSingleFootstep(ctx.currentTime + 0.02, weight);
+          stepCount++;
+          const nextDelay = 820 + Math.random() * 340;
+          timerId = safeTimer(scheduleNext, nextDelay);
+        };
+
+        scheduleNext();
+        loops.footsteps.stopFn = () => {
+          cancelled = true;
+          if (timerId !== null) {
+            clearTimeout(timerId);
+            activeTimers.delete(timerId);
+          }
+        };
+        setStatus('ループ再生: 裸足の足音');
+      }
+
+      // ============================================================
+      // 5. 水滴音（不規則なポチャン…）
+      // ============================================================
+      function triggerWaterDrop(startTime) {
+        if (!ctx) return;
+
+        const osc = trackNode(ctx.createOscillator());
+        const g = trackNode(ctx.createGain());
+
+        const baseFreq = 540 + Math.random() * 240;
+        const endFreq = baseFreq * (2.5 + Math.random() * 0.7);
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + 0.055);
+
+        g.gain.setValueAtTime(0.0001, startTime);
+        g.gain.linearRampToValueAtTime(0.42, startTime + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.085);
+
+        osc.connect(g);
+        g.connect(dryGain);
+        g.connect(reverbNode);
+
+        osc.start(startTime);
+        osc.stop(startTime + 0.1);
+
+        osc.onended = () => {
+          activeNodes.delete(osc);
+          activeNodes.delete(g);
+        };
+      }
+
+      function toggleWaterdrop() {
+        if (!ensureAudioContext()) return;
+        if (loops.waterdrop.active) {
+          stopLoop('waterdrop');
+          setStatus('停止: 水滴音');
+          return;
+        }
+
+        loops.waterdrop.active = true;
+        setLoopUi('waterdrop', true);
+
+        if (customSounds.waterdrop) {
+          const stopCustom = playCustomSound('waterdrop', { loop: true });
+          loops.waterdrop.stopFn = () => {
+            if (stopCustom) stopCustom();
+          };
+          setStatus('ループ再生: 水滴音（カスタム）');
+          return;
+        }
+
+        let cancelled = false;
+        let timerId = null;
+
+        const scheduleDrop = () => {
+          if (cancelled || !loops.waterdrop.active) return;
+          const now = ctx.currentTime + 0.02;
+          triggerWaterDrop(now);
+          // 25%の確率で小さな2連滴
+          if (Math.random() < 0.25) {
+            triggerWaterDrop(now + 0.18 + Math.random() * 0.12);
+          }
+          const nextDelay = 1350 + Math.random() * 2800;
+          timerId = safeTimer(scheduleDrop, nextDelay);
+        };
+
+        scheduleDrop();
+        loops.waterdrop.stopFn = () => {
+          cancelled = true;
+          if (timerId !== null) {
+            clearTimeout(timerId);
+            activeTimers.delete(timerId);
+          }
+        };
+        setStatus('ループ再生: 水滴音');
+      }
+
+      // ============================================================
+      // 6. 不穏な低音（ドローン）
+      // ============================================================
+      function startDrone(gainScale = 1.0) {
+        if (!ensureAudioContext()) return;
+        if (loops.drone.active) return;
+
+        loops.drone.active = true;
+        setLoopUi('drone', true);
+
+        if (customSounds.drone) {
+          const stopCustom = playCustomSound('drone', { loop: true, gainScale });
+          loops.drone.stopFn = () => {
+            if (stopCustom) stopCustom();
+          };
+          setStatus('ループ再生: 不穏な低音（カスタム）');
+          return;
+        }
+
+        const now = ctx.currentTime;
+        const droneBus = trackNode(ctx.createGain());
+        droneBus.gain.setValueAtTime(0.0001, now);
+        droneBus.gain.linearRampToValueAtTime(0.62 * gainScale, now + 1.4);
+
+        const lp = trackNode(ctx.createBiquadFilter());
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(125, now);
+        lp.Q.setValueAtTime(1.8, now);
+
+        // うなりを生む極低音ペア（39Hz / 41.2Hz）+ 微弱な倍音（78Hz）
+        const osc1 = trackNode(ctx.createOscillator());
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(39, now);
+
+        const osc2 = trackNode(ctx.createOscillator());
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(41.2, now);
+
+        const osc3 = trackNode(ctx.createOscillator());
+        osc3.type = 'sine';
+        osc3.frequency.setValueAtTime(78, now);
+        const osc3Gain = trackNode(ctx.createGain());
+        osc3Gain.gain.value = 0.22;
+
+        // 空気の圧迫感（ローパスノイズ）
+        const air = trackNode(ctx.createBufferSource());
+        air.buffer = noiseBuffer;
+        air.loop = true;
+        const airGain = trackNode(ctx.createGain());
+        airGain.gain.value = 0.28;
+
+        // ゆっくりとしたうねり（LFO）
+        const lfo = trackNode(ctx.createOscillator());
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(0.18, now);
+        const lfoGain = trackNode(ctx.createGain());
+        lfoGain.gain.value = 28;
+        lfo.connect(lfoGain);
+        lfoGain.connect(lp.frequency);
+
+        osc1.connect(lp);
+        osc2.connect(lp);
+        osc3.connect(osc3Gain);
+        osc3Gain.connect(lp);
+        air.connect(airGain);
+        airGain.connect(lp);
+
+        lp.connect(droneBus);
+        droneBus.connect(dryGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc3.start(now);
+        air.start(now);
+        lfo.start(now);
+
+        const nodes = [osc1, osc2, osc3, osc3Gain, air, airGain, lfo, lfoGain, lp, droneBus];
+        loops.drone.stopFn = () => {
+          nodes.forEach(stopAndDisconnect);
+        };
+        setStatus('ループ再生: 不穏な低音');
+      }
+
+      function toggleDrone() {
+        if (!ensureAudioContext()) return;
+        if (loops.drone.active) {
+          stopLoop('drone');
+          setStatus('停止: 不穏な低音');
+          return;
+        }
+        startDrone(1.0);
+      }
+
+      function stopLoop(id) {
+        const l = loops[id];
+        if (!l) return;
+        l.active = false;
+        if (l.stopFn) {
+          try { l.stopFn(); } catch (_) {}
+          l.stopFn = null;
+        }
+        setLoopUi(id, false);
+      }
+
+      // ============================================================
+      // 自動シーケンスモード（「花子さんフルコース」）
+      // ============================================================
+      function stopSequenceOnly() {
+        seqTimers.forEach((id) => {
+          clearTimeout(id);
+          activeTimers.delete(id);
+        });
+        seqTimers = [];
+        if (seqRafId !== null) {
+          cancelAnimationFrame(seqRafId);
+          seqRafId = null;
+        }
+        seqRunning = false;
+        seqBtn.classList.remove('running');
+        seqProgress.style.width = '0%';
+        seqDetail.textContent = '0s低音 → 2sノック → 6s囁き → 9s足音 → 12s完全無音';
+      }
+
+      function unlockSpeechSynthesis() {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          const u = new SpeechSynthesisUtterance('');
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      function startSequence() {
+        if (!ensureAudioContext()) return;
+
+        if (seqRunning) {
+          stopAll('フルコース中断（完全無音）');
+          return;
+        }
+
+        // 既存音を一度クリアしてから開始
+        stopAll('', true);
+
+        // iOS Safari 対策: 6秒後のタイマー内発話がブロックされないようユーザー操作内でアンロック
+        if (!customSounds.whisper) {
+          unlockSpeechSynthesis();
+        }
+
+        seqRunning = true;
+        seqBtn.classList.add('running');
+        const startPerf = performance.now();
+        const totalMs = 12000;
+
+        const updateProgress = () => {
+          if (!seqRunning) return;
+          const elapsed = performance.now() - startPerf;
+          const pct = Math.min(100, (elapsed / totalMs) * 100);
+          seqProgress.style.width = `${pct}%`;
+          if (elapsed < totalMs) {
+            seqRafId = requestAnimationFrame(updateProgress);
+          }
+        };
+        seqRafId = requestAnimationFrame(updateProgress);
+
+        // 0秒〜: 極小音量の低音ドローン開始
+        startDrone(0.65);
+        seqDetail.textContent = '実行中 [0s]: 極小の低音ドローン…';
+        setStatus('フルコース実行中（0s: 低音）');
+
+        // 2秒〜: ゆっくり3回ノック
+        seqTimers.push(safeTimer(() => {
+          if (!seqRunning) return;
+          playKnock();
+          seqDetail.textContent = '実行中 [2s]: 3回ノック…';
+          setStatus('フルコース実行中（2s: 3回ノック）');
+        }, 2000));
+
+        // 6秒〜: 囁き声
+        seqTimers.push(safeTimer(() => {
+          if (!seqRunning) return;
+          playWhisper();
+          seqDetail.textContent = '実行中 [6s]: 囁き声…';
+          setStatus('フルコース実行中（6s: 囁き声）');
+        }, 6000));
+
+        // 9秒〜: 裸足の足音（3歩分）
+        seqTimers.push(safeTimer(() => {
+          if (!seqRunning) return;
+          playThreeFootsteps();
+          seqDetail.textContent = '実行中 [9s]: 裸足の足音（3歩）…';
+          setStatus('フルコース実行中（9s: 足音）');
+        }, 9000));
+
+        // 12秒〜: 完全無音（すべての音をピタッと止める）
+        seqTimers.push(safeTimer(() => {
+          stopAll('フルコース完了 → 完全無音');
+        }, 12000));
+      }
+
+      // ============================================================
+      // 即座に完全無音（MUTE / STOP ALL）
+      // ============================================================
+      function stopAll(message = '完全無音（全停止）', silentStatus = false) {
+        // 1) マスターゲインを即座に0へ（残留音・リバーブ尾引きも即カット）
+        if (ctx && masterGain) {
+          const now = ctx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setValueAtTime(0, now);
+        }
+
+        // 2) シーケンス・全タイマー停止
+        stopSequenceOnly();
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers.clear();
+
+        // 3) ループ全停止
+        Object.keys(loops).forEach((id) => stopLoop(id));
+
+        // 4) 全Web Audioノード停止
+        Array.from(activeNodes).forEach(stopAndDisconnect);
+        activeNodes.clear();
+
+        // 5) 全HTMLAudioElement停止
+        Array.from(activeHtmlAudios).forEach((audio) => {
+          try {
+            audio.pause();
+            audio.currentTime = 0;
+          } catch (_) {}
+          activeHtmlAudios.delete(audio);
+        });
+
+        // 6) Web Speech API 停止
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+        }
+
+        // 7) パッドの点灯状態リセット
+        document.querySelectorAll('.pad-btn.active').forEach((btn) => {
+          btn.classList.remove('active');
+        });
+
+        // 8) リバーブの残響バッファをクリアするため再接続し、少し後にマスター音量を復帰
+        if (ctx && masterGain) {
+          const now = ctx.currentTime;
+          if (reverbNode && reverbGain) {
+            try {
+              reverbNode.disconnect();
+              reverbNode = ctx.createConvolver();
+              reverbNode.buffer = createBathroomImpulse(ctx, 1.15, 2.8);
+              reverbNode.connect(reverbGain);
+            } catch (_) {}
+          }
+          masterGain.gain.setValueAtTime(masterVolume, now + 0.03);
+        }
+
+        if (!silentStatus && message) {
+          setStatus(message);
+        }
+      }
+
+      // ============================================================
+      // カスタム音源の読み込み・リセット
+      // ============================================================
+      function handleFileSelected(padId, file) {
+        if (!padId || !file) return;
+        if (file.size === 0) {
+          setStatus('エラー: 空の音声ファイルは読み込めません', true);
+          return;
+        }
+
+        ensureAudioContext();
+        setStatus(`読み込み中: ${file.name}...`);
+
+        const reader = new FileReader();
+        reader.onerror = () => {
+          setStatus('エラー: ファイルの読み込みに失敗しました', true);
+        };
+        reader.onload = async () => {
+          const arrayBuffer = reader.result;
+          const objectUrl = URL.createObjectURL(file);
+
+          const prev = customSounds[padId];
+          let decoded = null;
+
+          if (ctx && arrayBuffer) {
+            try {
+              // Safari互換のためスライスしてデコード
+              decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+            } catch (_) {
+              decoded = null;
+            }
+          }
+
+          if (!decoded && !objectUrl) {
+            setStatus('エラー: 非対応の音声形式です', true);
+            return;
+          }
+
+          // 旧URL解放
+          if (prev && prev.objectUrl) {
+            URL.revokeObjectURL(prev.objectUrl);
+          }
+
+          customSounds[padId] = {
+            buffer: decoded,
+            objectUrl,
+            name: file.name
+          };
+
+          updateCustomUi(padId, file.name);
+          if (decoded) {
+            setStatus(`差し替え完了: ${file.name}`);
+          } else {
+            setStatus(`差し替え完了（互換モード）: ${file.name}`);
+          }
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+
+      function resetCustomSound(padId) {
+        const prev = customSounds[padId];
+        if (prev && prev.objectUrl) {
+          URL.revokeObjectURL(prev.objectUrl);
+        }
+        customSounds[padId] = null;
+        updateCustomUi(padId, '');
+        if (loops[padId] && loops[padId].active) {
+          stopLoop(padId);
+        }
+        setStatus('デフォルト音源に戻しました');
+      }
+
+      // ============================================================
+      // UI ヘルパー & イベントバインド
+      // ============================================================
+      function flashPad(padId, ms) {
+        const btn = document.querySelector(`.pad-btn[data-pad="${padId}"]`);
+        if (!btn) return;
+        btn.classList.add('active');
+        safeTimer(() => {
+          if (!loops[padId] || !loops[padId].active) {
+            btn.classList.remove('active');
+          }
+        }, ms);
+      }
+
+      function setLoopUi(padId, isOn) {
+        const wrapper = document.querySelector(`.pad-wrapper[data-pad="${padId}"]`);
+        if (!wrapper) return;
+        const btn = wrapper.querySelector('.pad-btn');
+        const badge = wrapper.querySelector('.loop-badge');
+        btn.classList.toggle('active', isOn);
+        if (badge) {
+          badge.classList.toggle('loop-on', isOn);
+          badge.textContent = isOn ? 'LOOP ON' : 'LOOP';
+        }
+      }
+
+      function updateCustomUi(padId, fileName) {
+        const wrapper = document.querySelector(`.pad-wrapper[data-pad="${padId}"]`);
+        if (!wrapper) return;
+        const nameEl = wrapper.querySelector('.custom-name');
+        wrapper.classList.toggle('has-custom', Boolean(fileName));
+        if (nameEl) {
+          nameEl.textContent = fileName || '';
+        }
+      }
+
+      // パッドタップ
+      document.querySelectorAll('.pad-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const padId = btn.dataset.pad;
+          if (masterVolume === 0) {
+            setStatus('音量 0% です（スライダーを上げてください）', true);
+          }
+          switch (padId) {
+            case 'knock': playKnock(); break;
+            case 'scratch': playScratch(); break;
+            case 'whisper': playWhisper(); break;
+            case 'footsteps': toggleFootsteps(); break;
+            case 'waterdrop': toggleWaterdrop(); break;
+            case 'drone': toggleDrone(); break;
+          }
+        });
+      });
+
+      // カスタム音源アップロードボタン
+      document.querySelectorAll('.upload-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ensureAudioContext();
+          pendingUploadPad = btn.dataset.upload;
+          fileInput.value = '';
+          fileInput.click();
+        });
+      });
+
+      // カスタム音源リセットボタン
+      document.querySelectorAll('.reset-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          resetCustomSound(btn.dataset.reset);
+        });
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file && pendingUploadPad) {
+          handleFileSelected(pendingUploadPad, file);
+        }
+        pendingUploadPad = null;
+      });
+
+      // フルコースボタン
+      seqBtn.addEventListener('click', startSequence);
+
+      // STOP ALL ボタン（pointerdown で最速反応）
+      stopAllBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        stopAll('完全無音（全停止）');
+      });
+
+      // 初期音量反映
+      updateMasterVolume(volumeSlider.value);
+    })();
+  </script>
+</body>
+</html>
