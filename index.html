@@ -483,11 +483,11 @@
       </div>
     </div>
 
-    <!-- 6. 不穏な低音 -->
+    <!-- 6. 魔女の呼び声（デフォルトBGM） -->
     <div class="pad-wrapper" data-pad="drone">
       <button type="button" class="pad-btn" data-pad="drone">
-        <span class="pad-title">不穏な低音</span>
-        <span class="pad-sub">密室の重低音ドローン</span>
+        <span class="pad-title">魔女の呼び声</span>
+        <span class="pad-sub">Call of the Witch</span>
         <span class="pad-meta">
           <span class="badge loop-badge">LOOP</span>
           <span class="badge custom">CUSTOM</span>
@@ -495,15 +495,15 @@
         </span>
       </button>
       <div class="pad-tools">
-        <button type="button" class="icon-btn reset-btn" data-reset="drone" title="デフォルトに戻す" aria-label="不穏な低音をデフォルトに戻す">×</button>
-        <button type="button" class="icon-btn upload-btn" data-upload="drone" title="音源を差し替え" aria-label="不穏な低音の音源差し替え">📁</button>
+        <button type="button" class="icon-btn reset-btn" data-reset="drone" title="デフォルトに戻す" aria-label="魔女の呼び声をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="drone" title="音源を差し替え" aria-label="魔女の呼び声の音源差し替え">📁</button>
       </div>
     </div>
   </main>
 
   <button type="button" id="seqBtn" class="seq-btn">
     <span class="seq-title">花子さんフルコース（12秒自動）</span>
-    <span id="seqDetail" class="seq-detail">0s低音 → 2sノック → 6s囁き → 9s足音 → 12s完全無音</span>
+    <span id="seqDetail" class="seq-detail">0s魔女の呼び声 → 2sノック → 6s囁き → 9s足音 → 12s完全無音</span>
     <span id="seqProgress" class="seq-progress"></span>
   </button>
 
@@ -541,6 +541,56 @@
         waterdrop: { active: false, stopFn: null },
         drone: { active: false, stopFn: null }
       };
+
+      // デフォルト同梱音源（魔女の呼び声 / Call of the Witch）
+      const DEFAULT_WITCH_URL = './audio/call-of-the-witch.mp3';
+      const defaultWitchState = {
+        rawBuffer: null,
+        audioBuffer: null,
+        fetchPromise: null,
+        decodePromise: null,
+        failed: false
+      };
+
+      function prefetchDefaultWitch() {
+        if (defaultWitchState.fetchPromise || defaultWitchState.rawBuffer || defaultWitchState.failed) {
+          return defaultWitchState.fetchPromise || Promise.resolve(defaultWitchState.rawBuffer);
+        }
+        defaultWitchState.fetchPromise = fetch(DEFAULT_WITCH_URL)
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.arrayBuffer();
+          })
+          .then((buf) => {
+            if (!buf || buf.byteLength === 0) throw new Error('空の音声データ');
+            defaultWitchState.rawBuffer = buf;
+            if (ctx) {
+              decodeDefaultWitch();
+            }
+            return buf;
+          })
+          .catch(() => {
+            defaultWitchState.failed = true;
+            return null;
+          });
+        return defaultWitchState.fetchPromise;
+      }
+
+      function decodeDefaultWitch() {
+        if (!ctx || !defaultWitchState.rawBuffer || defaultWitchState.audioBuffer || defaultWitchState.decodePromise) {
+          return defaultWitchState.decodePromise || Promise.resolve(defaultWitchState.audioBuffer);
+        }
+        defaultWitchState.decodePromise = ctx.decodeAudioData(defaultWitchState.rawBuffer.slice(0))
+          .then((decoded) => {
+            defaultWitchState.audioBuffer = decoded;
+            return decoded;
+          })
+          .catch(() => null);
+        return defaultWitchState.decodePromise;
+      }
+
+      // ページ読込時にバックグラウンドで先読み開始
+      prefetchDefaultWitch();
 
       // カスタム音源スロット: { buffer: AudioBuffer|null, objectUrl: string|null, name: string }
       const customSounds = {
@@ -661,6 +711,13 @@
             setStatus('準備完了');
           } catch (_) {}
         }
+
+        // AudioContext起動後にデフォルト音源のデコードを促進
+        if (defaultWitchState.rawBuffer && !defaultWitchState.audioBuffer) {
+          decodeDefaultWitch();
+        } else if (!defaultWitchState.fetchPromise && !defaultWitchState.failed) {
+          prefetchDefaultWitch();
+        }
         return true;
       }
 
@@ -713,7 +770,8 @@
 
         activeHtmlAudios.forEach((audio) => {
           try {
-            audio.volume = masterVolume;
+            const scale = typeof audio._gainScale === 'number' ? audio._gainScale : 1.0;
+            audio.volume = Math.max(0, Math.min(1, masterVolume * scale));
           } catch (_) {}
         });
 
@@ -765,6 +823,7 @@
         if (slot.objectUrl) {
           const audio = new Audio(slot.objectUrl);
           audio.loop = loop;
+          audio._gainScale = gainScale;
           try {
             audio.volume = Math.max(0, Math.min(1, masterVolume * gainScale));
           } catch (_) {}
@@ -1244,24 +1303,10 @@
       }
 
       // ============================================================
-      // 6. 不穏な低音（ドローン）
+      // 6. 魔女の呼び声（デフォルトBGM / 失敗時は合成ドローンへフォールバック）
       // ============================================================
-      function startDrone(gainScale = 1.0) {
-        if (!ensureAudioContext()) return;
-        if (loops.drone.active) return;
-
-        loops.drone.active = true;
-        setLoopUi('drone', true);
-
-        if (customSounds.drone) {
-          const stopCustom = playCustomSound('drone', { loop: true, gainScale });
-          loops.drone.stopFn = () => {
-            if (stopCustom) stopCustom();
-          };
-          setStatus('ループ再生: 不穏な低音（カスタム）');
-          return;
-        }
-
+      function startSynthDroneFallback(gainScale = 1.0) {
+        if (!ctx) return () => {};
         const now = ctx.currentTime;
         const droneBus = trackNode(ctx.createGain());
         droneBus.gain.setValueAtTime(0.0001, now);
@@ -1320,17 +1365,100 @@
         lfo.start(now);
 
         const nodes = [osc1, osc2, osc3, osc3Gain, air, airGain, lfo, lfoGain, lp, droneBus];
-        loops.drone.stopFn = () => {
+        return () => {
           nodes.forEach(stopAndDisconnect);
         };
-        setStatus('ループ再生: 不穏な低音');
+      }
+
+      function startDrone(gainScale = 1.0) {
+        if (!ensureAudioContext()) return;
+        if (loops.drone.active) return;
+
+        loops.drone.active = true;
+        setLoopUi('drone', true);
+
+        if (customSounds.drone) {
+          const stopCustom = playCustomSound('drone', { loop: true, gainScale });
+          loops.drone.stopFn = () => {
+            if (stopCustom) stopCustom();
+          };
+          setStatus('ループ再生: 魔女の呼び声（カスタム）');
+          return;
+        }
+
+        // 1) デコード済みデフォルト音源（Web Audio API で低遅延ループ再生）
+        if (defaultWitchState.audioBuffer && ctx) {
+          const src = trackNode(ctx.createBufferSource());
+          src.buffer = defaultWitchState.audioBuffer;
+          src.loop = true;
+
+          const g = trackNode(ctx.createGain());
+          g.gain.value = gainScale;
+
+          src.connect(g);
+          g.connect(dryGain);
+          src.onended = () => {
+            activeNodes.delete(src);
+            activeNodes.delete(g);
+          };
+          src.start(ctx.currentTime);
+
+          loops.drone.stopFn = () => {
+            stopAndDisconnect(src);
+            stopAndDisconnect(g);
+          };
+          setStatus('ループ再生: 魔女の呼び声（Call of the Witch）');
+          return;
+        }
+
+        // 2) デコード未完了時は HTML5 Audio で即時再生（失敗時は合成ドローンへフォールバック）
+        if (!defaultWitchState.failed) {
+          const audio = new Audio(DEFAULT_WITCH_URL);
+          audio.loop = true;
+          audio._gainScale = gainScale;
+          try {
+            audio.volume = Math.max(0, Math.min(1, masterVolume * gainScale));
+          } catch (_) {}
+          activeHtmlAudios.add(audio);
+
+          let fallbackStop = null;
+          let stopped = false;
+
+          const cleanup = () => {
+            stopped = true;
+            try {
+              audio.pause();
+              audio.currentTime = 0;
+            } catch (_) {}
+            activeHtmlAudios.delete(audio);
+            if (fallbackStop) {
+              fallbackStop();
+              fallbackStop = null;
+            }
+          };
+
+          loops.drone.stopFn = cleanup;
+          setStatus('ループ再生: 魔女の呼び声（Call of the Witch）');
+
+          audio.play().catch(() => {
+            if (stopped || !loops.drone.active) return;
+            activeHtmlAudios.delete(audio);
+            fallbackStop = startSynthDroneFallback(gainScale);
+            setStatus('魔女の呼び声の読込に失敗（代替ドローン音で再生）', true);
+          });
+          return;
+        }
+
+        // 3) 事前fetch失敗済みなら合成ドローン音でフォールバック
+        loops.drone.stopFn = startSynthDroneFallback(gainScale);
+        setStatus('魔女の呼び声の読込に失敗（代替ドローン音で再生）', true);
       }
 
       function toggleDrone() {
         if (!ensureAudioContext()) return;
         if (loops.drone.active) {
           stopLoop('drone');
-          setStatus('停止: 不穏な低音');
+          setStatus('停止: 魔女の呼び声');
           return;
         }
         startDrone(1.0);
@@ -1363,7 +1491,7 @@
         seqRunning = false;
         seqBtn.classList.remove('running');
         seqProgress.style.width = '0%';
-        seqDetail.textContent = '0s低音 → 2sノック → 6s囁き → 9s足音 → 12s完全無音';
+        seqDetail.textContent = '0s魔女の呼び声 → 2sノック → 6s囁き → 9s足音 → 12s完全無音';
       }
 
       function unlockSpeechSynthesis() {
@@ -1407,10 +1535,10 @@
         };
         seqRafId = requestAnimationFrame(updateProgress);
 
-        // 0秒〜: 極小音量の低音ドローン開始
+        // 0秒〜: 魔女の呼び声（デフォルトBGM）開始
         startDrone(0.65);
-        seqDetail.textContent = '実行中 [0s]: 極小の低音ドローン…';
-        setStatus('フルコース実行中（0s: 低音）');
+        seqDetail.textContent = '実行中 [0s]: 魔女の呼び声…';
+        setStatus('フルコース実行中（0s: 魔女の呼び声）');
 
         // 2秒〜: ゆっくり3回ノック
         seqTimers.push(safeTimer(() => {
