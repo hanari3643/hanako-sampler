@@ -436,9 +436,9 @@
     <div class="pad-wrapper" data-pad="whisper">
       <button type="button" class="pad-btn" data-pad="whisper">
         <span class="pad-title">囁き声</span>
-        <span class="pad-sub">あそぼ… / ねえ…</span>
+        <span class="pad-sub">不気味な囁き声</span>
         <span class="pad-meta">
-          <span class="badge">ランダム</span>
+          <span class="badge">単発</span>
           <span class="badge custom">CUSTOM</span>
           <span class="custom-name"></span>
         </span>
@@ -452,8 +452,8 @@
     <!-- 4. 裸足の足音 -->
     <div class="pad-wrapper" data-pad="footsteps">
       <button type="button" class="pad-btn" data-pad="footsteps">
-        <span class="pad-title">裸足の足音</span>
-        <span class="pad-sub">ペタ…ペタ…</span>
+        <span class="pad-title">湿った足音</span>
+        <span class="pad-sub">裸足・濡れたタイル</span>
         <span class="pad-meta">
           <span class="badge loop-badge">LOOP</span>
           <span class="badge custom">CUSTOM</span>
@@ -461,8 +461,8 @@
         </span>
       </button>
       <div class="pad-tools">
-        <button type="button" class="icon-btn reset-btn" data-reset="footsteps" title="デフォルトに戻す" aria-label="裸足の足音をデフォルトに戻す">×</button>
-        <button type="button" class="icon-btn upload-btn" data-upload="footsteps" title="音源を差し替え" aria-label="裸足の足音の音源差し替え">📁</button>
+        <button type="button" class="icon-btn reset-btn" data-reset="footsteps" title="デフォルトに戻す" aria-label="湿った足音をデフォルトに戻す">×</button>
+        <button type="button" class="icon-btn upload-btn" data-upload="footsteps" title="音源を差し替え" aria-label="湿った足音の音源差し替え">📁</button>
       </div>
     </div>
 
@@ -542,55 +542,84 @@
         drone: { active: false, stopFn: null }
       };
 
-      // デフォルト同梱音源（魔女の呼び声 / Call of the Witch）
-      const DEFAULT_WITCH_URL = './audio/call-of-the-witch.mp3';
-      const defaultWitchState = {
-        rawBuffer: null,
-        audioBuffer: null,
-        fetchPromise: null,
-        decodePromise: null,
-        failed: false
+      // デフォルト同梱MP3音源
+      const DEFAULT_AUDIO_URLS = {
+        knock: './audio/knock.mp3',
+        scratch: './audio/scratch.mp3',
+        whisper: './audio/whisper.mp3',
+        footsteps: './audio/footsteps.mp3',
+        drone: './audio/call-of-the-witch.mp3'
       };
 
-      function prefetchDefaultWitch() {
-        if (defaultWitchState.fetchPromise || defaultWitchState.rawBuffer || defaultWitchState.failed) {
-          return defaultWitchState.fetchPromise || Promise.resolve(defaultWitchState.rawBuffer);
+      const defaultAudioStates = {};
+      Object.keys(DEFAULT_AUDIO_URLS).forEach((padId) => {
+        defaultAudioStates[padId] = {
+          url: DEFAULT_AUDIO_URLS[padId],
+          rawBuffer: null,
+          audioBuffer: null,
+          fetchPromise: null,
+          decodePromise: null,
+          failed: false
+        };
+      });
+
+      function prefetchDefaultAudio(padId) {
+        const st = defaultAudioStates[padId];
+        if (!st) return Promise.resolve(null);
+        if (st.fetchPromise || st.rawBuffer || st.failed) {
+          return st.fetchPromise || Promise.resolve(st.rawBuffer);
         }
-        defaultWitchState.fetchPromise = fetch(DEFAULT_WITCH_URL)
+        st.fetchPromise = fetch(st.url)
           .then((res) => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.arrayBuffer();
           })
           .then((buf) => {
             if (!buf || buf.byteLength === 0) throw new Error('空の音声データ');
-            defaultWitchState.rawBuffer = buf;
+            st.rawBuffer = buf;
             if (ctx) {
-              decodeDefaultWitch();
+              decodeDefaultAudio(padId);
             }
             return buf;
           })
           .catch(() => {
-            defaultWitchState.failed = true;
+            st.failed = true;
             return null;
           });
-        return defaultWitchState.fetchPromise;
+        return st.fetchPromise;
       }
 
-      function decodeDefaultWitch() {
-        if (!ctx || !defaultWitchState.rawBuffer || defaultWitchState.audioBuffer || defaultWitchState.decodePromise) {
-          return defaultWitchState.decodePromise || Promise.resolve(defaultWitchState.audioBuffer);
+      function decodeDefaultAudio(padId) {
+        const st = defaultAudioStates[padId];
+        if (!st || !ctx || !st.rawBuffer || st.audioBuffer || st.decodePromise) {
+          return (st && st.decodePromise) || Promise.resolve(st ? st.audioBuffer : null);
         }
-        defaultWitchState.decodePromise = ctx.decodeAudioData(defaultWitchState.rawBuffer.slice(0))
+        st.decodePromise = ctx.decodeAudioData(st.rawBuffer.slice(0))
           .then((decoded) => {
-            defaultWitchState.audioBuffer = decoded;
+            st.audioBuffer = decoded;
             return decoded;
           })
           .catch(() => null);
-        return defaultWitchState.decodePromise;
+        return st.decodePromise;
       }
 
-      // ページ読込時にバックグラウンドで先読み開始
-      prefetchDefaultWitch();
+      function prefetchAllDefaultAudios() {
+        Object.keys(defaultAudioStates).forEach((padId) => prefetchDefaultAudio(padId));
+      }
+
+      function decodeAllDefaultAudios() {
+        Object.keys(defaultAudioStates).forEach((padId) => {
+          const st = defaultAudioStates[padId];
+          if (st.rawBuffer && !st.audioBuffer) {
+            decodeDefaultAudio(padId);
+          } else if (!st.fetchPromise && !st.failed) {
+            prefetchDefaultAudio(padId);
+          }
+        });
+      }
+
+      // ページ読込時にバックグラウンドで全デフォルト音源を先読み開始
+      prefetchAllDefaultAudios();
 
       // カスタム音源スロット: { buffer: AudioBuffer|null, objectUrl: string|null, name: string }
       const customSounds = {
@@ -712,12 +741,8 @@
           } catch (_) {}
         }
 
-        // AudioContext起動後にデフォルト音源のデコードを促進
-        if (defaultWitchState.rawBuffer && !defaultWitchState.audioBuffer) {
-          decodeDefaultWitch();
-        } else if (!defaultWitchState.fetchPromise && !defaultWitchState.failed) {
-          prefetchDefaultWitch();
-        }
+        // AudioContext起動後に全デフォルト音源のデコードを促進
+        decodeAllDefaultAudios();
         return true;
       }
 
@@ -856,6 +881,94 @@
       }
 
       // ============================================================
+      // デフォルトMP3音源の共通再生（AudioBuffer優先 → HTMLAudio → 合成音フォールバック）
+      // ============================================================
+      function playDefaultAudio(padId, { loop = false, gainScale = 1.0, maxDurationSec = null, onFallback = null } = {}) {
+        const st = defaultAudioStates[padId];
+        if (!st) return null;
+
+        // 1) デコード済みなら Web Audio API で低遅延再生
+        if (st.audioBuffer && ctx) {
+          const src = trackNode(ctx.createBufferSource());
+          src.buffer = st.audioBuffer;
+          src.loop = loop;
+
+          const g = trackNode(ctx.createGain());
+          g.gain.value = gainScale;
+
+          src.connect(g);
+          g.connect(dryGain);
+
+          src.onended = () => {
+            activeNodes.delete(src);
+            activeNodes.delete(g);
+          };
+
+          const now = ctx.currentTime;
+          src.start(now);
+          if (maxDurationSec !== null) {
+            src.stop(now + maxDurationSec);
+          }
+
+          return () => {
+            stopAndDisconnect(src);
+            stopAndDisconnect(g);
+          };
+        }
+
+        // 2) 未デコードなら HTML5 Audio で即時再生（失敗時はフォールバック）
+        if (!st.failed) {
+          const audio = new Audio(st.url);
+          audio.loop = loop;
+          audio._gainScale = gainScale;
+          try {
+            audio.volume = Math.max(0, Math.min(1, masterVolume * gainScale));
+          } catch (_) {}
+          activeHtmlAudios.add(audio);
+
+          let fallbackStop = null;
+          let stopped = false;
+
+          const cleanup = () => {
+            stopped = true;
+            try {
+              audio.pause();
+              audio.currentTime = 0;
+            } catch (_) {}
+            activeHtmlAudios.delete(audio);
+            if (fallbackStop) {
+              fallbackStop();
+              fallbackStop = null;
+            }
+          };
+
+          audio.onended = () => {
+            if (!loop) activeHtmlAudios.delete(audio);
+          };
+
+          audio.play().catch(() => {
+            if (stopped) return;
+            if (loop && loops[padId] && !loops[padId].active) return;
+            activeHtmlAudios.delete(audio);
+            if (typeof onFallback === 'function') {
+              fallbackStop = onFallback() || null;
+            }
+          });
+
+          if (maxDurationSec !== null) {
+            safeTimer(cleanup, maxDurationSec * 1000);
+          }
+          return cleanup;
+        }
+
+        // 3) 事前fetch失敗済みなら即フォールバック
+        if (typeof onFallback === 'function') {
+          return onFallback() || (() => {});
+        }
+        return null;
+      }
+
+      // ============================================================
       // 1. 3回ノック（木製/パーティションドア越し）
       // ============================================================
       function triggerSingleKnock(startTime, intensity = 1.0) {
@@ -916,9 +1029,18 @@
         };
       }
 
+      function playSynthKnockFallback() {
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.02;
+        // ゆっくり不気味に3回
+        triggerSingleKnock(now, 0.92);
+        triggerSingleKnock(now + 0.95, 1.0);
+        triggerSingleKnock(now + 1.98, 0.88);
+      }
+
       function playKnock() {
         if (!ensureAudioContext()) return;
-        flashPad('knock', 2300);
+        flashPad('knock', 3100);
 
         if (customSounds.knock) {
           playCustomSound('knock');
@@ -926,27 +1048,20 @@
           return;
         }
 
-        const now = ctx.currentTime + 0.02;
-        // ゆっくり不気味に3回
-        triggerSingleKnock(now, 0.92);
-        triggerSingleKnock(now + 0.95, 1.0);
-        triggerSingleKnock(now + 1.98, 0.88);
+        playDefaultAudio('knock', {
+          onFallback: () => {
+            playSynthKnockFallback();
+            setStatus('ノック音源の読込に失敗（代替合成音で再生）', true);
+          }
+        });
         setStatus('再生: 3回ノック');
       }
 
       // ============================================================
       // 2. 引っ掻き音（爪でドアをカリカリ…）
       // ============================================================
-      function playScratch() {
-        if (!ensureAudioContext()) return;
-        flashPad('scratch', 1800);
-
-        if (customSounds.scratch) {
-          playCustomSound('scratch');
-          setStatus('再生: 引っ掻き音（カスタム）');
-          return;
-        }
-
+      function playSynthScratchFallback() {
+        if (!ctx) return;
         const now = ctx.currentTime + 0.02;
         const strokes = [
           { offset: 0.0, dur: 0.24, freq: 3100, gain: 0.42 },
@@ -1000,7 +1115,24 @@
             activeNodes.delete(g);
           };
         });
+      }
 
+      function playScratch() {
+        if (!ensureAudioContext()) return;
+        flashPad('scratch', 4500);
+
+        if (customSounds.scratch) {
+          playCustomSound('scratch');
+          setStatus('再生: 引っ掻き音（カスタム）');
+          return;
+        }
+
+        playDefaultAudio('scratch', {
+          onFallback: () => {
+            playSynthScratchFallback();
+            setStatus('引っ掻き音源の読込に失敗（代替合成音で再生）', true);
+          }
+        });
         setStatus('再生: 引っ掻き音');
       }
 
@@ -1061,19 +1193,10 @@
         });
       }
 
-      function playWhisper() {
-        if (!ensureAudioContext()) return;
-        flashPad('whisper', 2200);
-
-        if (customSounds.whisper) {
-          playCustomSound('whisper');
-          setStatus('再生: 囁き声（カスタム）');
-          return;
-        }
-
+      function playSpeechWhisperFallback() {
         if (!('speechSynthesis' in window)) {
           playSynthWhisperFallback();
-          setStatus('音声合成非対応のため合成囁き音を再生', true);
+          setStatus('囁き音源の読込に失敗（代替合成音で再生）', true);
           return;
         }
 
@@ -1091,22 +1214,40 @@
           const voice = cachedJaVoice || loadJapaneseVoice();
           if (voice) utter.voice = voice;
 
-          // 子供の不気味な囁き声に近づける
           utter.rate = 0.62 + Math.random() * 0.12;
           utter.pitch = 1.38 + Math.random() * 0.18;
           utter.volume = Math.max(0, Math.min(1, masterVolume * 0.9));
 
           utter.onerror = () => {
             playSynthWhisperFallback();
-            setStatus('音声合成エラー: 代替の囁き音を再生しました', true);
+            setStatus('囁き音源の読込に失敗（代替合成音で再生）', true);
           };
 
           window.speechSynthesis.speak(utter);
-          setStatus(`囁き声: 「${text}」`);
+          setStatus(`囁き音源の読込に失敗（代替音声: 「${text}」）`, true);
         } catch (_) {
           playSynthWhisperFallback();
-          setStatus('音声合成エラー: 代替の囁き音を再生しました', true);
+          setStatus('囁き音源の読込に失敗（代替合成音で再生）', true);
         }
+      }
+
+      function playWhisper(maxDurationSec = null) {
+        if (!ensureAudioContext()) return;
+        flashPad('whisper', maxDurationSec ? maxDurationSec * 1000 : 5500);
+
+        if (customSounds.whisper) {
+          playCustomSound('whisper', { maxDurationSec });
+          setStatus('再生: 囁き声（カスタム）');
+          return;
+        }
+
+        playDefaultAudio('whisper', {
+          maxDurationSec,
+          onFallback: () => {
+            playSpeechWhisperFallback();
+          }
+        });
+        setStatus('再生: 囁き声');
       }
 
       // ============================================================
@@ -1165,6 +1306,14 @@
         };
       }
 
+      function playSynthThreeFootstepsFallback() {
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.02;
+        triggerSingleFootstep(now, 0.85);
+        triggerSingleFootstep(now + 0.92, 0.95);
+        triggerSingleFootstep(now + 1.88, 1.0);
+      }
+
       function playThreeFootsteps() {
         if (!ensureAudioContext()) return;
         flashPad('footsteps', 2800);
@@ -1173,32 +1322,17 @@
           playCustomSound('footsteps', { maxDurationSec: 2.95 });
           return;
         }
-        const now = ctx.currentTime + 0.02;
-        triggerSingleFootstep(now, 0.85);
-        triggerSingleFootstep(now + 0.92, 0.95);
-        triggerSingleFootstep(now + 1.88, 1.0);
+
+        playDefaultAudio('footsteps', {
+          maxDurationSec: 2.95,
+          onFallback: () => {
+            playSynthThreeFootstepsFallback();
+            setStatus('足音音源の読込に失敗（代替合成音で再生）', true);
+          }
+        });
       }
 
-      function toggleFootsteps() {
-        if (!ensureAudioContext()) return;
-        if (loops.footsteps.active) {
-          stopLoop('footsteps');
-          setStatus('停止: 裸足の足音');
-          return;
-        }
-
-        loops.footsteps.active = true;
-        setLoopUi('footsteps', true);
-
-        if (customSounds.footsteps) {
-          const stopCustom = playCustomSound('footsteps', { loop: true });
-          loops.footsteps.stopFn = () => {
-            if (stopCustom) stopCustom();
-          };
-          setStatus('ループ再生: 裸足の足音（カスタム）');
-          return;
-        }
-
+      function startSynthFootstepsLoopFallback() {
         let cancelled = false;
         let timerId = null;
         let stepCount = 0;
@@ -1213,14 +1347,46 @@
         };
 
         scheduleNext();
-        loops.footsteps.stopFn = () => {
+        return () => {
           cancelled = true;
           if (timerId !== null) {
             clearTimeout(timerId);
             activeTimers.delete(timerId);
           }
         };
-        setStatus('ループ再生: 裸足の足音');
+      }
+
+      function toggleFootsteps() {
+        if (!ensureAudioContext()) return;
+        if (loops.footsteps.active) {
+          stopLoop('footsteps');
+          setStatus('停止: 湿った足音');
+          return;
+        }
+
+        loops.footsteps.active = true;
+        setLoopUi('footsteps', true);
+
+        if (customSounds.footsteps) {
+          const stopCustom = playCustomSound('footsteps', { loop: true });
+          loops.footsteps.stopFn = () => {
+            if (stopCustom) stopCustom();
+          };
+          setStatus('ループ再生: 湿った足音（カスタム）');
+          return;
+        }
+
+        const stopDefault = playDefaultAudio('footsteps', {
+          loop: true,
+          onFallback: () => {
+            setStatus('足音音源の読込に失敗（代替合成音で再生）', true);
+            return startSynthFootstepsLoopFallback();
+          }
+        });
+        loops.footsteps.stopFn = () => {
+          if (stopDefault) stopDefault();
+        };
+        setStatus('ループ再生: 湿った足音');
       }
 
       // ============================================================
@@ -1386,72 +1552,18 @@
           return;
         }
 
-        // 1) デコード済みデフォルト音源（Web Audio API で低遅延ループ再生）
-        if (defaultWitchState.audioBuffer && ctx) {
-          const src = trackNode(ctx.createBufferSource());
-          src.buffer = defaultWitchState.audioBuffer;
-          src.loop = true;
-
-          const g = trackNode(ctx.createGain());
-          g.gain.value = gainScale;
-
-          src.connect(g);
-          g.connect(dryGain);
-          src.onended = () => {
-            activeNodes.delete(src);
-            activeNodes.delete(g);
-          };
-          src.start(ctx.currentTime);
-
-          loops.drone.stopFn = () => {
-            stopAndDisconnect(src);
-            stopAndDisconnect(g);
-          };
-          setStatus('ループ再生: 魔女の呼び声（Call of the Witch）');
-          return;
-        }
-
-        // 2) デコード未完了時は HTML5 Audio で即時再生（失敗時は合成ドローンへフォールバック）
-        if (!defaultWitchState.failed) {
-          const audio = new Audio(DEFAULT_WITCH_URL);
-          audio.loop = true;
-          audio._gainScale = gainScale;
-          try {
-            audio.volume = Math.max(0, Math.min(1, masterVolume * gainScale));
-          } catch (_) {}
-          activeHtmlAudios.add(audio);
-
-          let fallbackStop = null;
-          let stopped = false;
-
-          const cleanup = () => {
-            stopped = true;
-            try {
-              audio.pause();
-              audio.currentTime = 0;
-            } catch (_) {}
-            activeHtmlAudios.delete(audio);
-            if (fallbackStop) {
-              fallbackStop();
-              fallbackStop = null;
-            }
-          };
-
-          loops.drone.stopFn = cleanup;
-          setStatus('ループ再生: 魔女の呼び声（Call of the Witch）');
-
-          audio.play().catch(() => {
-            if (stopped || !loops.drone.active) return;
-            activeHtmlAudios.delete(audio);
-            fallbackStop = startSynthDroneFallback(gainScale);
+        const stopDefault = playDefaultAudio('drone', {
+          loop: true,
+          gainScale,
+          onFallback: () => {
             setStatus('魔女の呼び声の読込に失敗（代替ドローン音で再生）', true);
-          });
-          return;
-        }
-
-        // 3) 事前fetch失敗済みなら合成ドローン音でフォールバック
-        loops.drone.stopFn = startSynthDroneFallback(gainScale);
-        setStatus('魔女の呼び声の読込に失敗（代替ドローン音で再生）', true);
+            return startSynthDroneFallback(gainScale);
+          }
+        });
+        loops.drone.stopFn = () => {
+          if (stopDefault) stopDefault();
+        };
+        setStatus('ループ再生: 魔女の呼び声（Call of the Witch）');
       }
 
       function toggleDrone() {
@@ -1548,10 +1660,10 @@
           setStatus('フルコース実行中（2s: 3回ノック）');
         }, 2000));
 
-        // 6秒〜: 囁き声
+        // 6秒〜: 囁き声（3秒弱で収める）
         seqTimers.push(safeTimer(() => {
           if (!seqRunning) return;
-          playWhisper();
+          playWhisper(2.9);
           seqDetail.textContent = '実行中 [6s]: 囁き声…';
           setStatus('フルコース実行中（6s: 囁き声）');
         }, 6000));
